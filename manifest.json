@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "小日子・水彩美食小精靈",
+  "short_name": "小日子",
+  "description": "陪伴你管理待辦事項、月曆、專注與每日習慣。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6DDD3",
+  "theme_color": "#E88B6E",
+  "icons": [
+    {"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"./icon-512-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

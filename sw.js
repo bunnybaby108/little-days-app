@@ -1,4 +1,4 @@
-const CACHE_NAME = 'little-days-v5-shell-20261206a';
+const CACHE_NAME = 'little-days-v5-responsive-20261206';
 const APP_SHELL = [
   './', './index.html', './manifest.json',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png',

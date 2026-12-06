@@ -18,7 +18,7 @@
 
   <!-- Dynamic Manifest & Apple Touch Icon Placeholder -->
   <link id="pwa-manifest" rel="manifest" href="./manifest.json" />
-  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="./icon-512.png" />
 
 
 
@@ -231,22 +231,27 @@
     }
 
 
-    /* 鮮蝦精靈新版視覺：淡紅底、角色透明去框、主題卡純色 */
-    :root { --bg-base:#F6DDD3; }
-    body { background:#F6DDD3 !important; }
-    #app-shell { background:#F6DDD3 !important; }
-    #theme-bg-layer { background:transparent !important; }
-    #watercolor-bg-canvas { display:none !important; }
+    /* 小日子3：恢復第一版水彩圓框，並讓主題變數控制全站 */
+    body { background:var(--bg-base) !important; }
+    #app-shell { background:linear-gradient(155deg, color-mix(in srgb, var(--bg-base) 92%, white), var(--bg-base) 52%, color-mix(in srgb, var(--bg-base) 82%, white)) !important; }
+    #theme-bg-layer { background:transparent; }
+    #watercolor-bg-canvas { opacity:var(--bg-opacity,.96) !important; }
     .mascot-frame, .mascot-frame-lg {
-      background:transparent !important; border:0 !important; box-shadow:none !important;
-      border-radius:0 !important; overflow:visible !important;
+      background:#fffdf8 !important; border:5px solid rgba(255,255,255,.92) !important;
+      box-shadow:0 5px 18px rgba(120,80,60,.12) !important; border-radius:50% !important;
+      overflow:hidden !important;
     }
     .mascot-art, .mascot-icon, .shrimp-radish-art {
-      width:100%; height:100%; object-fit:contain !important; border-radius:0 !important;
-      filter:drop-shadow(0 3px 5px rgba(115,70,55,.10));
+      width:100%; height:100%; object-fit:contain !important; border-radius:50%;
+      filter:saturate(.97) contrast(.99);
     }
-    .page-hero { background:rgba(255,248,244,.58) !important; }
-    .page-hero:after { display:none !important; }
+    .page-hero { background:color-mix(in srgb, var(--card-bg) 88%, var(--bg-base)) !important; border-color:var(--card-border) !important; }
+    .page-hero:after { display:block !important; }
+    .glass-card { background:var(--card-bg) !important; border-color:var(--card-border) !important; }
+    .page-hero .mascot-frame, #tab-tasks .glass-card:first-child .mascot-frame-lg {
+      width:88px !important; height:88px !important; flex:0 0 88px !important;
+    }
+    @media(min-width:640px) { .page-hero .mascot-frame, #tab-tasks .glass-card:first-child .mascot-frame-lg { width:88px !important;height:88px !important;flex-basis:88px !important; } }
     .theme-btn.color-theme-btn {
       display:flex !important; flex-direction:column !important; align-items:stretch !important;
       justify-content:center; gap:8px; min-height:82px; padding:10px 12px !important;
@@ -263,6 +268,30 @@
     #pomo-spirit-illus { width:120px !important; height:120px !important; }
     #pomo-spirit-illus img { object-fit:contain !important; }
 
+
+
+    .task-mascot-wrap { position:relative; flex:0 0 88px; width:88px; height:88px; }
+    .task-mascot-wrap .mascot-frame { width:88px !important;height:88px !important; }
+    .task-mascot-wrap .speech-bubble { left:52px; top:-17px; z-index:3; width:max-content; max-width:min(58vw,230px); }
+    .task-title-copy { padding-top:18px; }
+    .task-modal-panel { position:relative; overflow:hidden; }
+    .task-modal-close { position:absolute !important; top:12px !important; right:12px !important; z-index:20 !important; flex:none; }
+    .task-modal-scroll { min-height:0; padding-top:16px !important; }
+    .task-modal-intro { min-height:100px; display:flex; align-items:center; gap:12px; padding:4px 46px 10px 0; border-bottom:1px solid rgba(77,60,52,.08); margin-bottom:4px; }
+    .task-modal-mascot { width:82px;height:82px;flex:0 0 82px; }
+    #task-modal-title { line-height:1.35; white-space:normal; writing-mode:horizontal-tb; }
+    @media(max-width:380px){ .task-modal-intro{min-height:86px}.task-modal-mascot{width:70px;height:70px;flex-basis:70px}.task-modal-scroll{padding:12px !important;padding-top:10px !important}.task-mascot-wrap{width:76px;height:76px;flex-basis:76px}.task-mascot-wrap .mascot-frame{width:76px !important;height:76px !important}.task-mascot-wrap .speech-bubble{left:42px;top:-14px;max-width:54vw;font-size:10px}.task-title-copy{padding-top:15px} }
+
+
+    body:has(#task-modal:not(.hidden)) #fab-add-btn { display:none !important; }
+    #task-modal { overscroll-behavior:contain; }
+    #task-modal .task-modal-panel { width:min(100%, 520px); }
+    #task-modal .task-modal-scroll { flex:1 1 auto; }
+    #task-modal .task-modal-panel > .border-t { flex:0 0 auto; padding-bottom:calc(16px + env(safe-area-inset-bottom,0px)) !important; }
+    #bottom-navigation { background:color-mix(in srgb, var(--card-bg) 94%, var(--bg-base)) !important; border-color:var(--card-border) !important; }
+    .nav-btn.active { background:color-mix(in srgb, var(--primary) 15%, transparent) !important; color:var(--primary-dark) !important; }
+    .theme-btn.color-theme-btn[data-selected="true"] { border-color:var(--primary) !important; }
+    #fab-add-btn { background:var(--primary) !important; }
 
     /* 小螢幕收納：避免 320px 時導覽列遮住任務內容 */
     @media (max-width: 380px) {
@@ -1957,26 +1986,20 @@
         
         <!-- 頂部標題與今日進度打氣卡片 -->
         <div class="glass-card rounded-3xl p-4">
-          <div class="flex items-center justify-between mb-2.5">
-            <div class="flex items-center gap-2.5">
-              <div class="mascot-frame mascot-frame-lg" data-illus="spirit-shrimp"></div>
-              <div>
+          <div class="flex items-center justify-between mb-2.5 task-hero-row">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="task-mascot-wrap">
+                <div class="mascot-frame mascot-frame-lg" data-illus="spirit-shrimp"></div>
+                <p id="spirit-cheer-msg" class="speech-bubble">今天也一起慢慢完成吧！</p>
+              </div>
+              <div class="min-w-0 task-title-copy">
                 <h1 class="text-lg font-black tracking-tight leading-tight">鮮蝦小精靈待辦</h1>
                 <p id="header-date-text" class="text-xs opacity-75 font-medium">2026年12月4日 週五</p>
               </div>
             </div>
-            <!-- 一鍵複製今日清單 (LINE友善格式) -->
-            <button onclick="copyTodayListForLine()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#F4C554]/55 hover:bg-[#F4C554]/80 active:scale-95 transition shadow-2xs" title="複製今日任務貼至 LINE">
-              <span data-illus="clipboard"></span>
-              <span>列出清單</span>
+            <button onclick="copyTodayListForLine()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#F4C554]/55 hover:bg-[#F4C554]/80 active:scale-95 transition shadow-2xs shrink-0" title="複製今日任務清單">
+              <span data-illus="clipboard"></span><span>列出清單</span>
             </button>
-          </div>
-
-          <!-- 蝦蝦小精靈對話氣泡 -->
-          <div class="flex justify-end mb-2.5">
-            <p id="spirit-cheer-msg" class="relative max-w-[86%] bg-[#FFF7F3]/95 border border-[#E88B6E]/30 rounded-2xl px-3 py-2 text-xs font-bold text-[#4D3C34] leading-relaxed shadow-sm">
-              今天也一起慢慢完成吧！
-            </p>
           </div>
 
           <!-- 動態進度條 -->
@@ -2278,10 +2301,8 @@
                 <span>自訂背景圖片</span>
               </label>
               <div class="flex gap-1.5">
-                <label class="px-3 py-1 rounded-full bg-[#E88B6E] text-white text-xs font-bold cursor-pointer active:scale-95 transition">
-                  上傳圖片
-                  <input type="file" accept="image/*" onchange="handleBgUpload(event)" class="hidden" />
-                </label>
+                <button type="button" onclick="document.getElementById('bg-file-input').click()" class="px-3 py-1 rounded-full bg-[#E88B6E] text-white text-xs font-bold cursor-pointer active:scale-95 transition">上傳圖片</button>
+                <input id="bg-file-input" type="file" accept="image/*" onchange="handleBgUpload(event)" aria-label="選擇背景圖片" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;" />
                 <button onclick="resetBgImage()" class="px-2.5 py-1 rounded-full bg-black/5 text-xs font-bold">還原預設</button>
               </div>
             </div>
@@ -2407,16 +2428,13 @@
   <!-- Modal 1：新增 / 編輯任務視窗                                -->
   <!-- ========================================================= -->
   <div id="task-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-[#FFFDF9] text-[#4D3C34] w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl animate-bounce-in">
-      <div class="p-4 border-b border-black/5 flex items-center justify-between">
-        <h3 id="task-modal-title" class="text-base font-black flex items-center gap-1.5">
-          <span data-illus="spirit-shrimp"></span>
-          <span>新增待辦事項</span>
-        </h3>
-        <button onclick="closeTaskModal()" class="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center" data-illus="close"></button>
-      </div>
-
-      <div class="p-4 overflow-y-auto space-y-4 no-scrollbar">
+    <div class="task-modal-panel bg-[#FFFDF9] text-[#4D3C34] w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90dvh] flex flex-col shadow-2xl animate-bounce-in">
+      <button type="button" onclick="closeTaskModal()" aria-label="關閉視窗" class="task-modal-close w-9 h-9 rounded-full bg-black/5 flex items-center justify-center" data-illus="close"></button>
+      <div class="task-modal-scroll p-4 overflow-y-auto space-y-4 no-scrollbar" style="-webkit-overflow-scrolling:touch;">
+        <div class="task-modal-intro">
+          <div class="mascot-frame task-modal-mascot" data-illus="spirit-shrimp"></div>
+          <h3 id="task-modal-title" class="text-base font-black">新增待辦事項</h3>
+        </div>
         <input type="hidden" id="edit-task-id" />
 
         <div>
@@ -2897,38 +2915,9 @@
      * 4. 動態生成 PWA Manifest 與 Apple Touch Icon
      *************************************************************************/
     function setupDynamicPWA() {
-      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-        <rect width="512" height="512" rx="115" fill="#F6DDD3"/>
-        <circle cx="256" cy="256" r="218" fill="#FFFFFF"/>
-        <path d="M256 155 C165 155, 130 225, 130 305 C130 385, 185 415, 265 415 C345 415, 390 385, 378 350 C366 325, 378 260, 366 225 C354 180, 310 155, 256 155 Z" fill="#FDF3EA" stroke="#5A463B" stroke-width="10" stroke-linecap="round"/>
-        <ellipse cx="256" cy="165" rx="95" ry="46" fill="#FFFDF9" stroke="#5A463B" stroke-width="9"/>
-        <path d="M192 132 C212 122, 232 142, 222 170" stroke="#E27A5E" stroke-width="22" stroke-linecap="round"/>
-        <path d="M246 122 C266 116, 286 142, 272 175" stroke="#E27A5E" stroke-width="22" stroke-linecap="round"/>
-        <path d="M298 132 C318 132, 328 158, 308 180" stroke="#E27A5E" stroke-width="22" stroke-linecap="round"/>
-        <path d="M342 168 L398 146 L376 190 L398 212 L342 190 Z" fill="#E88B6E" stroke="#5A463B" stroke-width="8"/>
-        <path d="M228 265 V295 M284 265 V295" stroke="#4D3C34" stroke-width="14" stroke-linecap="round"/>
-        <circle cx="188" cy="298" r="24" fill="#F2B39B"/>
-        <circle cx="324" cy="298" r="24" fill="#F2B39B"/>
-      </svg>`;
-
-      const encodedSvg = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
-      document.getElementById('apple-touch-icon').setAttribute('href', encodedSvg);
-
-      const manifest = {
-        name: '水彩鮮蝦精靈小日子小助手',
-        short_name: '美食小精靈',
-        start_url: '.',
-        display: 'standalone',
-        background_color: '#F6DDD3',
-        theme_color: '#E88B6E',
-        icons: [
-          { src: encodedSvg, sizes: '192x192', type: 'image/svg+xml' },
-          { src: encodedSvg, sizes: '512x512', type: 'image/svg+xml' }
-        ]
-      };
-
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-      // 使用專案中的靜態 manifest.json，確保 GitHub Pages 可辨識 PWA。
+      const appleIcon = document.getElementById('apple-touch-icon');
+      if (appleIcon) appleIcon.setAttribute('href', './icon-512.png');
+      // PWA 圖示統一使用專案中的正式 PNG 資源，確保 iOS 主畫面與 Android 安裝圖示一致。
     }
 
     /*************************************************************************
@@ -3653,7 +3642,7 @@
      *************************************************************************/
     function openTaskModal(presetDate = null) {
       document.getElementById('edit-task-id').value = '';
-      document.getElementById('task-modal-title').innerHTML = `${ILLUS_SVGS['spirit-shrimp']}<span>新增待辦事項</span>`;
+      document.getElementById('task-modal-title').textContent = '新增待辦事項';
       document.getElementById('task-title-input').value = '';
       document.getElementById('task-time-input').value = '';
       document.getElementById('task-reminder-input').value = 'none';
@@ -3685,7 +3674,7 @@
       if (!task) return;
 
       document.getElementById('edit-task-id').value = task.id;
-      document.getElementById('task-modal-title').innerHTML = `${ILLUS_SVGS['spirit-shrimp']}<span>編輯待辦事項</span>`;
+      document.getElementById('task-modal-title').textContent = '編輯待辦事項';
       document.getElementById('task-title-input').value = task.title;
       document.getElementById('task-date-input').value = task.dueDate || '';
       document.getElementById('task-time-input').value = task.dueTime || '';
@@ -4440,6 +4429,11 @@
       root.style.setProperty('--text-muted', t.textMuted);
       root.style.setProperty('--card-bg', t.cardBg);
       root.style.setProperty('--card-border', t.cardBorder);
+      document.body.style.backgroundColor = t.bgBase;
+      const appShell = document.getElementById('app-shell');
+      if (appShell) appShell.style.background = `linear-gradient(155deg, ${t.bgBase}, color-mix(in srgb, ${t.bgBase} 82%, white))`;
+      const bgLayer = document.getElementById('theme-bg-layer');
+      if (bgLayer) bgLayer.style.opacity = String((Number(state.settings.bgOpacity ?? 96))/100);
 
       const bgCanvas = document.getElementById('watercolor-bg-canvas');
       const customImg = document.getElementById('custom-bg-img');
@@ -4704,27 +4698,40 @@
     }
 
     function handleBgUpload(event) {
-      const file = event.target.files && event.target.files[0];
+      const input = event && event.target;
+      const file = input && input.files && input.files[0];
       if (!file) return;
-      if (!file.type.startsWith('image/')) { showToast('請選擇圖片檔案'); return; }
+      const resetInput = () => { if (input) input.value = ''; };
+      if (!/^image\//i.test(file.type || '')) { showToast('請選擇圖片檔案'); resetInput(); return; }
       const reader = new FileReader();
-      reader.onerror = () => showToast('圖片讀取失敗，請重新選擇');
+      reader.onerror = () => { showToast('圖片讀取失敗，請重新選擇'); resetInput(); };
       reader.onload = (e) => {
         const img = new Image();
-        img.onerror = () => showToast('無法辨識這張圖片');
+        img.onerror = () => { showToast('無法辨識這張圖片，請改選其他照片'); resetInput(); };
         img.onload = () => {
-          const maxSide = 1080, scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+          const maxSide = 1080;
+          const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
           const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-          const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+          canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+          const ctx = canvas.getContext('2d', { alpha:false });
+          if (!ctx) { showToast('目前無法處理圖片，請重新嘗試'); resetInput(); return; }
+          ctx.fillStyle = '#F6DDD3'; ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           try {
-            const compressed = canvas.toDataURL('image/jpeg', 0.82);
+            const compressed = canvas.toDataURL('image/jpeg', 0.76);
             state.settings.customBgDataUrl = compressed;
-            saveState(); applyTheme(state.settings.theme, false);
-            showToast('背景圖片已縮小並套用！');
-          } catch (err) { showToast('圖片太大或格式不支援，請換一張圖片'); }
-          canvas.width = canvas.height = 1;
+            saveState();
+            const customImg = document.getElementById('custom-bg-img');
+            const bgCanvas = document.getElementById('watercolor-bg-canvas');
+            if (customImg) { customImg.src = compressed; customImg.classList.remove('hidden'); }
+            if (bgCanvas) bgCanvas.classList.add('hidden');
+            const layer = document.getElementById('theme-bg-layer');
+            if (layer) layer.style.opacity = String((Number(state.settings.bgOpacity ?? 96))/100);
+            showToast('背景圖片已成功上傳並套用！');
+          } catch (err) {
+            showToast('儲存空間不足，請改用較小的圖片或先匯出備份');
+          } finally { canvas.width = canvas.height = 1; resetInput(); }
         };
         img.src = e.target.result;
       };
@@ -4741,6 +4748,7 @@
     function updateBgOpacity(val) {
       const opacityNum = Number(val);
       document.documentElement.style.setProperty('--bg-opacity', (opacityNum / 100).toFixed(2));
+      const bgLayer = document.getElementById('theme-bg-layer'); if (bgLayer) bgLayer.style.opacity = (opacityNum / 100).toFixed(2);
       const valLabel = document.getElementById('bg-opacity-val');
       if (valLabel) valLabel.textContent = `${opacityNum}%`;
       state.settings.bgOpacity = opacityNum;

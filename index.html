@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="鮮蝦精靈小日子" />
-  <title>小日子・水彩美食小精靈</title>
+  <title>小日子5・水彩美食小精靈生活管理</title>
 
   <!-- Google Fonts: Zen Maru Gothic (圓潤可愛胖西體風格) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -231,7 +231,7 @@
     }
 
 
-    /* 小日子3：恢復第一版水彩圓框，並讓主題變數控制全站 */
+    /* 小日子5整合版：保留水彩圓框與主題變數，補齊專注預設及習慣熱力圖 */
     body { background:var(--bg-base) !important; }
     #app-shell { background:linear-gradient(155deg, color-mix(in srgb, var(--bg-base) 92%, white), var(--bg-base) 52%, color-mix(in srgb, var(--bg-base) 82%, white)) !important; }
     #theme-bg-layer { background:transparent; }
@@ -278,6 +278,8 @@
     .task-modal-close { position:absolute !important; top:12px !important; right:12px !important; z-index:20 !important; flex:none; }
     .task-modal-scroll { min-height:0; padding-top:16px !important; }
     .task-modal-intro { min-height:100px; display:flex; align-items:center; gap:12px; padding:4px 46px 10px 0; border-bottom:1px solid rgba(77,60,52,.08); margin-bottom:4px; }
+    .task-modal-intro { position:sticky; top:-16px; z-index:8; background:rgba(255,253,250,.96); backdrop-filter:blur(10px); padding-top:12px; }
+    @media(max-width:380px){ .task-modal-intro { top:-12px; } }
     .task-modal-mascot { width:82px;height:82px;flex:0 0 82px; }
     #task-modal-title { line-height:1.35; white-space:normal; writing-mode:horizontal-tb; }
     @media(max-width:380px){ .task-modal-intro{min-height:86px}.task-modal-mascot{width:70px;height:70px;flex-basis:70px}.task-modal-scroll{padding:12px !important;padding-top:10px !important}.task-mascot-wrap{width:76px;height:76px;flex-basis:76px}.task-mascot-wrap .mascot-frame{width:76px !important;height:76px !important}.task-mascot-wrap .speech-bubble{left:42px;top:-14px;max-width:54vw;font-size:10px}.task-title-copy{padding-top:15px} }
@@ -312,6 +314,15 @@
       #tab-tasks .glass-card:first-child .mascot-frame-lg { width:68px !important; height:68px !important; }
       #tab-tasks .glass-card:first-child { gap:8px !important; }
     }
+
+    /* 開啟編輯視窗時隱藏底部導覽列，避免小螢幕上遮住儲存／建立按鈕 */
+    body:has(#task-modal:not(.hidden)) #bottom-navigation,
+    body:has(#habit-modal:not(.hidden)) #bottom-navigation,
+    body:has(#trash-modal:not(.hidden)) #bottom-navigation {
+      display:none !important;
+    }
+    #task-modal, #habit-modal, #trash-modal { z-index:100 !important; }
+
 </style>
   <style id="tailwind-compiled">
 /*! tailwindcss v4.1.10 | MIT License | https://tailwindcss.com */
@@ -2768,44 +2779,81 @@
       selectedHabitIcon: 'matcha'
     };
 
+    const BACKUP_STORAGE_KEY = STORAGE_KEY + '_backup';
     function saveState() {
+      let serialized;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        serialized = JSON.stringify(state);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        // 保留最近一份可還原資料；備份不保存大型自訂背景，避免佔滿 iPad 儲存空間。
+        try {
+          const backupState = JSON.parse(serialized);
+          if (backupState.settings) backupState.settings.customBgDataUrl = '';
+          localStorage.setItem(BACKUP_STORAGE_KEY, JSON.stringify(backupState));
+        } catch (backupError) {
+          console.warn('資料備份未能更新：', backupError);
+        }
       } catch (e) {
-        showToast('儲存空間不足，建議清理背景圖或匯出備份');
+        console.error('資料儲存失敗：', e);
+        showToast('儲存空間不足，請先匯出備份或移除自訂背景圖片');
       }
     }
 
     function loadState() {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      let raw = null;
+      try {
+        raw = localStorage.getItem(STORAGE_KEY);
+      } catch (storageError) {
+        console.error('無法讀取本機資料：', storageError);
+        showToast('無法讀取本機儲存空間，請檢查 Safari 設定');
+      }
       const todayStr = getLocalDateStr();
+      let loaded = false;
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('資料格式不正確');
           state = { ...state, ...parsed };
-          // 舊資料相容：補齊欄位，但絕不因跨日清除歷史 sessions。
-          state.focusStats = { todayDate: todayStr, todayMinutes: 0, totalMinutes: 0, sessions: [], ...(state.focusStats || {}) };
-          if (!Array.isArray(state.focusStats.sessions)) state.focusStats.sessions = [];
-          if (!Number.isFinite(Number(state.focusStats.totalMinutes))) state.focusStats.totalMinutes = 0;
-          if (!Array.isArray(state.customTags)) state.customTags = [];
-          if (state.focusStats.todayDate !== todayStr) {
-            state.focusStats.todayDate = todayStr;
-            state.focusStats.todayMinutes = 0;
+          loaded = true;
+        } catch (parseError) {
+          console.error('主要資料格式異常，嘗試還原備份：', parseError);
+          try { localStorage.setItem(STORAGE_KEY + '_corrupt_' + Date.now(), raw); } catch (_) {}
+          try {
+            const backupRaw = localStorage.getItem(BACKUP_STORAGE_KEY);
+            const backup = backupRaw ? JSON.parse(backupRaw) : null;
+            if (backup && typeof backup === 'object' && !Array.isArray(backup)) {
+              state = { ...state, ...backup };
+              loaded = true;
+              showToast('已從最近備份還原資料（自訂背景需重新設定）');
+            }
+          } catch (backupError) {
+            console.error('備份也無法讀取：', backupError);
           }
-          state.settings = { theme:'shrimp', bgOpacity:96, customBgDataUrl:'', customFontName:'', ...(state.settings && typeof state.settings === 'object' ? state.settings : {}) };
-          if (!Array.isArray(state.tasks)) state.tasks = [];
-          if (!Array.isArray(state.trash)) state.trash = [];
-          if (!Array.isArray(state.habits)) state.habits = [];
-          if (!Array.isArray(state.archivedHabits)) state.archivedHabits = [];
-          [...state.habits, ...state.archivedHabits].forEach(h => {
-            if (!Array.isArray(h.completedDates)) h.completedDates = [];
-            h.completedDates = [...new Set(h.completedDates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d))))].sort();
-          });
-          state.tasks.forEach(t => { if (!Array.isArray(t.tags)) t.tags = []; if (!Array.isArray(t.subtasks)) t.subtasks = []; });
-        } catch (e) {}
-      } else {
+          if (!loaded) showToast('資料與備份皆無法讀取，請勿清除 Safari 網站資料');
+        }
+      }
+      if (!loaded && !raw) {
         initDefaultSampleData();
       }
+      // 舊資料相容：補齊欄位，但絕不因跨日清除歷史 sessions。
+      state.focusStats = { todayDate: todayStr, todayMinutes: 0, totalMinutes: 0, sessions: [], ...(state.focusStats || {}) };
+      if (!Array.isArray(state.focusStats.sessions)) state.focusStats.sessions = [];
+      if (!Number.isFinite(Number(state.focusStats.totalMinutes))) state.focusStats.totalMinutes = 0;
+      if (!Array.isArray(state.customTags)) state.customTags = [];
+      if (state.focusStats.todayDate !== todayStr) {
+        state.focusStats.todayDate = todayStr;
+        state.focusStats.todayMinutes = 0;
+      }
+      state.settings = { theme:'shrimp', bgOpacity:96, customBgDataUrl:'', customFontName:'', ...(state.settings && typeof state.settings === 'object' ? state.settings : {}) };
+      if (!Array.isArray(state.tasks)) state.tasks = [];
+      if (!Array.isArray(state.trash)) state.trash = [];
+      if (!Array.isArray(state.habits)) state.habits = [];
+      if (!Array.isArray(state.archivedHabits)) state.archivedHabits = [];
+      [...state.habits, ...state.archivedHabits].forEach(h => {
+        if (!Array.isArray(h.completedDates)) h.completedDates = [];
+        h.completedDates = [...new Set(h.completedDates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(String(d))))].sort();
+      });
+      state.tasks.forEach(t => { if (!Array.isArray(t.tags)) t.tags = []; if (!Array.isArray(t.subtasks)) t.subtasks = []; });
     }
 
     function initDefaultSampleData() {
@@ -4367,7 +4415,7 @@
         const dates = [...new Set(h.completedDates||[])].sort();
         const streak = calculateHabitStreak(dates);
         const longest = calculateLongestHabitStreak(dates);
-        const dots=Array.from({length:14},(_,i)=>addDaysToStr(getLocalDateStr(),i-13)).map(d=>`<i title="${d}" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin:2px;background:${dates.includes(d)?'#E88B6E':'#eadfd8'}"></i>`).join('');
+        const dots=Array.from({length:30},(_,i)=>addDaysToStr(getLocalDateStr(),i-29)).map(d=>`<i title="${d}${dates.includes(d)?' · 已完成':' · 未完成'}" style="display:inline-block;width:10px;height:10px;border-radius:3px;margin:2px;background:${dates.includes(d)?'#E88B6E':'#eadfd8'}"></i>`).join('');
         return `<div class="rounded-xl bg-white/60 p-3"><div class="flex justify-between text-xs font-bold"><span>${escapeHtml(h.name)}${h._archived ? '（已封存）' : ''}</span><span>目前 ${streak} 天</span></div><div class="text-[10px] opacity-65 mt-1">最長 ${longest} 天 · 累計 ${dates.length} 天</div><div class="mt-2">${dots}</div></div>`;
       }).join('') || '<p class="text-xs opacity-60">新增習慣後，這裡會顯示追蹤資料。</p>';
       const best = Math.max(0,...habitsForStats.map(h=>calculateLongestHabitStreak(h.completedDates||[]))); 
@@ -4950,7 +4998,8 @@
         const dueObj = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
         const triggerTime = dueObj.getTime() - Number(t.reminder) * 60 * 1000;
 
-        if (now.getTime() >= triggerTime && now.getTime() <= dueObj.getTime() + 60000) {
+        // App 從背景回到前景時，允許補發最多 10 分鐘前的提醒；更早的提醒標記為已略過，避免過期通知連續跳出。
+        if (now.getTime() >= triggerTime && now.getTime() <= triggerTime + 10 * 60 * 1000) {
           t.notified = true;
           saveState();
           const msg = `「${t.title}」(${t.dueTime}) 時間快到囉！`;
@@ -5046,7 +5095,7 @@
         const temp = document.createElement('div'); temp.innerHTML = html || ILLUS_SVGS['spirit-shrimp'];
         const source = temp.querySelector('img');
         if (source && source.getAttribute('src')) img.src = source.getAttribute('src');
-        else img.src = './shrimp-radish.webp';
+        else img.src = './mascot-shrimp.png';
       }
     }
     function dismissLittleLoadingScreen() {
@@ -5070,6 +5119,10 @@
       updateTrashBadge();
 
       setInterval(checkTaskReminders, 15000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) checkTaskReminders();
+      });
+      window.addEventListener('focus', checkTaskReminders);
       dismissLittleLoadingScreen();
     });
   </script>
